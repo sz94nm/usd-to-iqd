@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>USD → IQD Converter</title>
+  <style>
+    :root {
+      --green: #16a34a;
+      --green-dark: #15803d;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      background: linear-gradient(135deg, #e0f2fe, #f1f5f9);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .card {
+      background: var(--card);
+      width: 100%;
+      max-width: 440px;
+      border-radius: 18px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.08);
+      padding: 28px;
+    }
+    h1 {
+      margin: 0 0 4px;
+      font-size: 1.5rem;
+      text-align: center;
+    }
+    .sub {
+      text-align: center;
+      color: var(--muted);
+      margin: 0 0 22px;
+      font-size: 0.9rem;
+    }
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--muted);
+    }
+    input[type="number"] {
+      width: 100%;
+      padding: 14px 16px;
+      font-size: 1.2rem;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      outline: none;
+      transition: border-color .15s;
+    }
+    input[type="number"]:focus { border-color: var(--green); }
+    .status {
+      display: inline-block;
+      font-size: 0.62rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 2px 6px;
+      border-radius: 6px;
+      vertical-align: middle;
+      margin-left: 4px;
+      background: #dcfce7;
+      color: var(--green-dark);
+    }
+    .status.manual { background: #e2e8f0; color: var(--muted); }
+    .status.error  { background: #fee2e2; color: #b91c1c; }
+    .rates {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin: 18px 0;
+    }
+    .rate-field label { font-size: 0.78rem; }
+    .rate-field input {
+      width: 100%;
+      padding: 10px 12px;
+      font-size: 1rem;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      outline: none;
+    }
+    .rate-field input:focus { border-color: var(--green); }
+    .results { margin-top: 22px; }
+    .result {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: 16px;
+      border-radius: 12px;
+      margin-bottom: 12px;
+    }
+    .result.official { background: #ecfdf5; border: 1px solid #a7f3d0; }
+    .result.market   { background: #eff6ff; border: 1px solid #bfdbfe; }
+    .result .name { font-size: 0.85rem; color: var(--muted); font-weight: 600; }
+    .result .value { font-size: 1.35rem; font-weight: 700; }
+    .result .unit { font-size: 0.8rem; color: var(--muted); margin-left: 4px; }
+    footer {
+      text-align: center;
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-top: 18px;
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>💵 USD → IQD</h1>
+    <p class="sub">Convert US Dollars to Iraqi Dinar</p>
+
+    <label for="usd">Amount in USD</label>
+    <input id="usd" type="number" min="0" step="any" value="100" placeholder="0.00" />
+
+    <div class="rates">
+      <div class="rate-field">
+        <label for="official">Official rate (IQD/USD) <span id="rate-status" class="status">live</span></label>
+        <input id="official" type="number" min="0" step="any" value="1320" />
+      </div>
+      <div class="rate-field">
+        <label for="market">Market rate (IQD/USD) <span class="status manual">manual</span></label>
+        <input id="market" type="number" min="0" step="any" value="1480" />
+      </div>
+    </div>
+
+    <div class="results">
+      <div class="result official">
+        <span class="name">Official rate</span>
+        <span><span class="value" id="out-official">0</span><span class="unit">IQD</span></span>
+      </div>
+      <div class="result market">
+        <span class="name">Market rate</span>
+        <span><span class="value" id="out-market">0</span><span class="unit">IQD</span></span>
+      </div>
+    </div>
+
+    <footer>Official rate is fetched live (CBI peg). The street/market rate
+      has no free live source — enter it manually from a local source.</footer>
+  </main>
+
+  <script>
+    const usd = document.getElementById('usd');
+    const official = document.getElementById('official');
+    const market = document.getElementById('market');
+    const outOfficial = document.getElementById('out-official');
+    const outMarket = document.getElementById('out-market');
+
+    const fmt = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+
+    function calc() {
+      const amount = parseFloat(usd.value) || 0;
+      const off = parseFloat(official.value) || 0;
+      const mkt = parseFloat(market.value) || 0;
+      outOfficial.textContent = fmt.format(amount * off);
+      outMarket.textContent = fmt.format(amount * mkt);
+    }
+
+    [usd, official, market].forEach(el => el.addEventListener('input', calc));
+    calc();
+
+    // Fetch the live OFFICIAL rate. Free APIs only carry the official peg,
+    // not the parallel/street rate — so the market rate stays manual.
+    const status = document.getElementById('rate-status');
+    let userEditedOfficial = false;
+    official.addEventListener('input', () => { userEditedOfficial = true; });
+
+    fetch('https://open.er-api.com/v6/latest/USD')
+      .then(r => r.json())
+      .then(data => {
+        const rate = data && data.rates && data.rates.IQD;
+        if (!rate) throw new Error('no IQD rate');
+        if (!userEditedOfficial) {
+          official.value = Math.round(rate);
+          calc();
+        }
+        const when = data.time_last_update_utc
+          ? new Date(data.time_last_update_utc).toLocaleDateString()
+          : '';
+        status.textContent = when ? 'live · ' + when : 'live';
+        status.className = 'status';
+      })
+      .catch(() => {
+        status.textContent = 'manual';
+        status.className = 'status manual';
+      });
+  </script>
+</body>
+</html>
